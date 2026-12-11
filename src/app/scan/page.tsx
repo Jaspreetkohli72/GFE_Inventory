@@ -331,7 +331,7 @@ function ScanContent() {
                     }}
                     className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-3 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
                   >
-                    {markingUsed ? "Saving..." : "All Used Up"}
+                    {markingUsed ? "Saving..." : "Mark Consumed"}
                   </button>
                 )}
               </>

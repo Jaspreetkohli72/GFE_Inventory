@@ -400,7 +400,7 @@ export default function HomePage() {
                           }}
                           className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
                         >
-                          {markingUsedId === a.id ? "Saving..." : "All Used Up"}
+                          {markingUsedId === a.id ? "Saving..." : "Mark Consumed"}
                         </button>
                       )}
                       <button

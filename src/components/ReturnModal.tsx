@@ -295,7 +295,7 @@ function ReturnForm({
                   onClick={() => setQtyGood("0")}
                   className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700"
                 >
-                  Mark All Used on Site
+                  Mark All Consumed
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-3">

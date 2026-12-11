@@ -585,7 +585,7 @@ export async function markConsumableAllUsed(
     returned_at: new Date().toISOString(),
     qty_good: 0,
     qty_consumed: remaining,
-    notes: "All units used up on site",
+    notes: "Marked fully consumed on site",
   });
 }
 
