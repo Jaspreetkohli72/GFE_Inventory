@@ -1,15 +1,16 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import type {
-  InventoryActivityLog,
-  InventoryAssignment,
-  InventoryAudit,
-  InventoryCategory,
-  InventoryItem,
-  InventoryPerson,
-  InventorySite,
-  InventoryToolUnit,
-  ItemType,
-  PersonRoleType,
+import {
+  getRemainingQty,
+  type InventoryActivityLog,
+  type InventoryAssignment,
+  type InventoryAudit,
+  type InventoryCategory,
+  type InventoryItem,
+  type InventoryPerson,
+  type InventorySite,
+  type InventoryToolUnit,
+  type ItemType,
+  type PersonRoleType,
 } from "@/types/inventory";
 
 interface CacheEntry<T> {
@@ -572,6 +573,20 @@ export async function processReturn(input: {
   }
 
   return data;
+}
+
+export async function markConsumableAllUsed(
+  assignment: InventoryAssignment
+) {
+  const remaining = getRemainingQty(assignment);
+  if (remaining <= 0) return null;
+  return processReturn({
+    assignment_id: assignment.id,
+    returned_at: new Date().toISOString(),
+    qty_good: 0,
+    qty_consumed: remaining,
+    notes: "All units used up on site",
+  });
 }
 
 export async function updateUnitStatus(input: {

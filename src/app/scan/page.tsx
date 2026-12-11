@@ -18,6 +18,7 @@ import {
   fetchPeople,
   fetchSites,
   findByScanCode,
+  markConsumableAllUsed,
   restockItem,
   updateUnitStatus,
   type ScanLookupResult,
@@ -55,6 +56,7 @@ function ScanContent() {
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
+  const [markingUsed, setMarkingUsed] = useState(false);
 
   const loadRefs = useCallback(async () => {
     const [it, sts, ppl, asg] = await Promise.all([
@@ -302,14 +304,37 @@ function ScanContent() {
             )}
 
             {matchedAssignment && (
-              <button
-                type="button"
-                onClick={() => setReturnTarget(matchedAssignment)}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white py-3 text-sm font-bold text-white dark:text-slate-950 hover:bg-slate-800"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Return from Site
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setReturnTarget(matchedAssignment)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white py-3 text-sm font-bold text-white dark:text-slate-950 hover:bg-slate-800"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Return from Site
+                </button>
+                {result.item.item_type === "consumable" && (
+                  <button
+                    type="button"
+                    disabled={markingUsed}
+                    onClick={async () => {
+                      setMarkingUsed(true);
+                      try {
+                        await markConsumableAllUsed(matchedAssignment);
+                        await Promise.all([
+                          performLookup(result.item.qr_code),
+                          loadRefs(),
+                        ]);
+                      } finally {
+                        setMarkingUsed(false);
+                      }
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-3 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    {markingUsed ? "Saving..." : "All Used Up"}
+                  </button>
+                )}
+              </>
             )}
 
             {result.unit?.status === "working_fine" && (

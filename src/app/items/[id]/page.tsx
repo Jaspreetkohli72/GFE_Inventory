@@ -23,6 +23,7 @@ import {
   fetchItemDetail,
   fetchPeople,
   fetchSites,
+  markConsumableAllUsed,
   restockItem,
   updateItemDetails,
   updateToolUnitDetails,
@@ -84,6 +85,7 @@ function ItemDetailContent() {
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
+  const [markingUsedId, setMarkingUsedId] = useState<string | null>(null);
 
   const [restockQty, setRestockQty] = useState("5");
   const [showRestock, setShowRestock] = useState(false);
@@ -778,13 +780,40 @@ function ItemDetailContent() {
                         {a.leader?.name ? ` • Leader: ${a.leader.name}` : ""}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setReturnTarget(a)}
-                      className="rounded-xl bg-slate-900 dark:bg-amber-500 px-3 py-2 text-xs font-semibold text-white dark:text-slate-950"
-                    >
-                      Return
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {item.item_type === "consumable" && (
+                        <button
+                          type="button"
+                          disabled={markingUsedId === a.id}
+                          onClick={async () => {
+                            setMarkingUsedId(a.id);
+                            setError(null);
+                            try {
+                              await markConsumableAllUsed(a);
+                              await loadData();
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not mark all used up"
+                              );
+                            } finally {
+                              setMarkingUsedId(null);
+                            }
+                          }}
+                          className="shrink-0 whitespace-nowrap rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                        >
+                          {markingUsedId === a.id ? "Saving..." : "All Used Up"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setReturnTarget(a)}
+                        className="shrink-0 whitespace-nowrap rounded-xl bg-slate-900 dark:bg-amber-500 px-3 py-2 text-xs font-semibold text-white dark:text-slate-950"
+                      >
+                        Return
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

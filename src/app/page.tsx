@@ -22,6 +22,7 @@ import {
   fetchPeople,
   fetchSites,
   getCachedSnapshot,
+  markConsumableAllUsed,
 } from "@/lib/inventory-api";
 import { ACTION_LABEL, formatDateTime } from "@/lib/format";
 import { AddItemModal } from "@/components/AddItemModal";
@@ -67,6 +68,7 @@ export default function HomePage() {
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
+  const [markingUsedId, setMarkingUsedId] = useState<string | null>(null);
 
   const fetchAll = useCallback(async (force = false) => {
     const [it, asg, act] = await Promise.all([
@@ -375,13 +377,40 @@ export default function HomePage() {
                         Taken {formatDateTime(a.taken_at)}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setReturnTarget(a)}
-                      className="shrink-0 rounded-lg bg-slate-900 dark:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-amber-400"
-                    >
-                      Return
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {a.item?.item_type === "consumable" && (
+                        <button
+                          type="button"
+                          disabled={markingUsedId === a.id}
+                          onClick={async () => {
+                            setMarkingUsedId(a.id);
+                            setError(null);
+                            try {
+                              await markConsumableAllUsed(a);
+                              await loadData();
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not mark all used up"
+                              );
+                            } finally {
+                              setMarkingUsedId(null);
+                            }
+                          }}
+                          className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                        >
+                          {markingUsedId === a.id ? "Saving..." : "All Used Up"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setReturnTarget(a)}
+                        className="shrink-0 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-amber-400"
+                      >
+                        Return
+                      </button>
+                    </div>
                   </div>
                 );
               })}
