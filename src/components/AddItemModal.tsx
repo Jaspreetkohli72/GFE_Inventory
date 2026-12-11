@@ -1,14 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Camera, Plus, QrCode, Upload, X } from "lucide-react";
+import { Camera, CheckCircle2, Plus, Printer, QrCode, Upload, X } from "lucide-react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   createCategory,
   createItemWithUnits,
   uploadInventoryPhoto,
 } from "@/lib/inventory-api";
+import { printMultipleQrLabels } from "@/lib/qr-print";
 import { BarcodeCameraModal } from "@/components/BarcodeCameraModal";
-import type { InventoryCategory, InventoryItem, ItemType } from "@/types/inventory";
+import { QrCodeDisplay } from "@/components/QrCodeDisplay";
+import type {
+  InventoryCategory,
+  InventoryItem,
+  InventoryToolUnit,
+  ItemType,
+} from "@/types/inventory";
 
 interface AddItemModalProps {
   open: boolean;
@@ -38,8 +47,26 @@ export function AddItemModal({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createdTool, setCreatedTool] = useState<InventoryItem | null>(null);
+  const [createdUnits, setCreatedUnits] = useState<InventoryToolUnit[]>([]);
 
   if (!open) return null;
+
+  const resetAndClose = () => {
+    setCreatedTool(null);
+    setCreatedUnits([]);
+    setName("");
+    setBarcode("");
+    setNotes("");
+    setInitialQty("1");
+    setMinThreshold("");
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setShowNewCat(false);
+    setNewCategoryName("");
+    setError(null);
+    onClose();
+  };
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -87,16 +114,19 @@ export function AddItemModal({
       });
 
       onCreated(item, createdCategory);
-      setName("");
-      setBarcode("");
-      setNotes("");
-      setInitialQty("1");
-      setMinThreshold("");
-      setPhotoFile(null);
-      setPhotoPreview(null);
-      setShowNewCat(false);
-      setNewCategoryName("");
-      onClose();
+
+      if (item.item_type === "tool" && item.qty_available > 0) {
+        const supabase = getSupabaseBrowserClient();
+        const { data: unitRows } = await supabase
+          .from("inventory_tool_units")
+          .select("*")
+          .eq("item_id", item.id)
+          .order("unit_number", { ascending: true });
+        setCreatedTool(item);
+        setCreatedUnits((unitRows || []) as InventoryToolUnit[]);
+      } else {
+        resetAndClose();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save item");
     } finally {
@@ -108,18 +138,91 @@ export function AddItemModal({
     <>
       <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4">
         <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5">
+          {createdTool ? (
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      {createdTool.name} Created
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {createdUnits.length} unique unit QR code
+                      {createdUnits.length === 1 ? "" : "s"} generated
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetAndClose}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    printMultipleQrLabels(
+                      createdUnits.map((u) => ({
+                        qrCode: u.qr_code,
+                        title: `${createdTool.name} (${u.unit_label})`,
+                      })),
+                      createdTool.name
+                    )
+                  }
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                >
+                  <Printer className="h-4 w-4" />
+                  Print All {createdUnits.length} Unit QRs
+                </button>
+                <Link
+                  href={`/items/${createdTool.id}`}
+                  onClick={resetAndClose}
+                  className="flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Rename / Manage Units
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-h-80 overflow-y-auto pr-1">
+                {createdUnits.map((u) => (
+                  <QrCodeDisplay
+                    key={u.id}
+                    value={u.qr_code}
+                    title={`${createdTool.name} (${u.unit_label})`}
+                    size={120}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={resetAndClose}
+                className="w-full rounded-xl bg-slate-900 dark:bg-slate-800 py-3 text-sm font-semibold text-white"
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                 Add New Inventory
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tools auto-generate individual QR tags per unit.
+                Tools auto-generate a separate QR code for every unit.
               </p>
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={resetAndClose}
               className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
             >
               <X className="h-5 w-5" />
@@ -341,7 +444,7 @@ export function AddItemModal({
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={resetAndClose}
                 className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancel
@@ -355,6 +458,8 @@ export function AddItemModal({
               </button>
             </div>
           </form>
+            </>
+          )}
         </div>
       </div>
 

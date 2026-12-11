@@ -8,6 +8,7 @@ import {
   Camera,
   CheckCircle2,
   PackagePlus,
+  Printer,
   QrCode,
   Save,
   Send,
@@ -15,6 +16,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { printMultipleQrLabels } from "@/lib/qr-print";
 import {
   deleteItem,
   fetchCategories,
@@ -85,6 +87,7 @@ function ItemDetailContent() {
 
   const [restockQty, setRestockQty] = useState("5");
   const [showRestock, setShowRestock] = useState(false);
+  const [showAllUnitQrs, setShowAllUnitQrs] = useState(true);
 
   const applyDetail = useCallback(
     (
@@ -441,14 +444,28 @@ function ItemDetailContent() {
             </div>
           </div>
 
-          <QrCodeDisplay
-            value={item.qr_code}
-            title={item.name}
-            subtitle={
-              item.item_type === "tool" ? "Model QR Label" : "Consumable QR"
-            }
-            size={150}
-          />
+          {item.item_type === "consumable" ? (
+            <QrCodeDisplay
+              value={item.qr_code}
+              title={item.name}
+              subtitle="Consumable QR"
+              size={150}
+            />
+          ) : (
+            <details className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+              <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                Parent Model Code ({item.qr_code}) — Each unit has its own QR
+              </summary>
+              <div className="mt-3">
+                <QrCodeDisplay
+                  value={item.qr_code}
+                  title={item.name}
+                  subtitle="Model Group QR"
+                  size={130}
+                />
+              </div>
+            </details>
+          )}
 
           <form
             onSubmit={handleSaveSettings}
@@ -547,17 +564,64 @@ function ItemDetailContent() {
         {/* Right 2 Columns: Units (for tools), Active Site Allocations, Activity */}
         <div className="space-y-6 lg:col-span-2">
           {item.item_type === "tool" && (
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
-              <div className="mb-3 flex items-center justify-between">
+            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-slate-900 dark:text-white">
                     Individual Units ({units.length})
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Each physical piece has its own QR label and condition status.
+                    Each physical piece has its own unique QR code and status.
                   </p>
                 </div>
+                {units.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllUnitQrs((v) => !v)}
+                      className="flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      {showAllUnitQrs ? "Hide All QRs" : "Show All QRs"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printMultipleQrLabels(
+                          units.map((u) => ({
+                            qrCode: u.qr_code,
+                            title: `${item.name} (${u.unit_label})`,
+                            subtitle: u.serial_number
+                              ? `S/N: ${u.serial_number}`
+                              : undefined,
+                          })),
+                          item.name
+                        )
+                      }
+                      className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Print All Unit QRs
+                    </button>
+                  </div>
+                )}
               </div>
+
+              {showAllUnitQrs && units.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {units.map((u) => (
+                    <QrCodeDisplay
+                      key={`gallery-${u.id}`}
+                      value={u.qr_code}
+                      title={`${item.name} (${u.unit_label})`}
+                      subtitle={
+                        u.serial_number ? `S/N: ${u.serial_number}` : undefined
+                      }
+                      size={115}
+                    />
+                  ))}
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 {units.map((u) => {
