@@ -350,10 +350,14 @@ function ItemDetailContent() {
       )}
 
       {/* Status Summary */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div
+        className={`grid grid-cols-2 gap-3 ${
+          item.item_type === "tool" ? "sm:grid-cols-4" : "sm:grid-cols-3"
+        }`}
+      >
         <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/40 p-3.5">
           <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-            Working Fine
+            {item.item_type === "tool" ? "Working Fine" : "In Stock"}
           </p>
           <p className="mt-1 text-2xl font-bold text-emerald-950 dark:text-emerald-200">
             {item.qty_available}{" "}
@@ -368,14 +372,16 @@ function ItemDetailContent() {
             {item.qty_on_site || 0}
           </p>
         </div>
-        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40 p-3.5">
-          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-            Needs Repair
-          </p>
-          <p className="mt-1 text-2xl font-bold text-amber-950 dark:text-amber-200">
-            {item.qty_needs_repair}
-          </p>
-        </div>
+        {item.item_type === "tool" && (
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/40 p-3.5">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Needs Repair
+            </p>
+            <p className="mt-1 text-2xl font-bold text-amber-950 dark:text-amber-200">
+              {item.qty_needs_repair}
+            </p>
+          </div>
+        )}
         <div
           className={`rounded-2xl border p-3.5 ${
             needsRestock

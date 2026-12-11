@@ -129,7 +129,9 @@ export default function HomePage() {
     };
   }, [fetchAll, loadModalRefs]);
 
-  const totalWorkingFine = items.reduce((s, i) => s + i.qty_available, 0);
+  const totalWorkingFineTools = items
+    .filter((i) => i.item_type === "tool")
+    .reduce((s, i) => s + i.qty_available, 0);
   const totalOnSite = items.reduce((s, i) => s + (i.qty_on_site || 0), 0);
   const totalNeedsRepair = items.reduce((s, i) => s + i.qty_needs_repair, 0);
   const lowStockItems = items.filter(isItemNeedsRestock);
@@ -181,15 +183,15 @@ export default function HomePage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Working Fine
+              Working Fine Tools
             </span>
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {loading ? "—" : totalWorkingFine}
+            {loading ? "—" : totalWorkingFineTools}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ready in warehouse
+            Tool units ready in warehouse
           </p>
         </Link>
 

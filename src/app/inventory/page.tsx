@@ -120,7 +120,11 @@ function InventoryContent() {
       if (filter === "tool" && item.item_type !== "tool") return false;
       if (filter === "consumable" && item.item_type !== "consumable")
         return false;
-      if (filter === "working_fine" && item.qty_available <= 0) return false;
+      if (
+        filter === "working_fine" &&
+        (item.item_type !== "tool" || item.qty_available <= 0)
+      )
+        return false;
       if (filter === "needs_repair" && item.qty_needs_repair <= 0) return false;
       if (filter === "needs_restock" && !isItemNeedsRestock(item)) return false;
       if (q) {
@@ -243,7 +247,7 @@ function InventoryContent() {
             ["all", "All"],
             ["tool", "Tools"],
             ["consumable", "Consumables"],
-            ["working_fine", "Working Fine"],
+            ["working_fine", "Working Fine Tools"],
             ["needs_repair", "Needs Repair"],
             ["needs_restock", "Needs Restock"],
           ] as Array<[FilterKey, string]>
@@ -329,7 +333,7 @@ function InventoryContent() {
                       {item.qty_on_site || 0}
                     </td>
                     <td className="px-4 py-3 text-center font-semibold text-amber-700 dark:text-amber-400">
-                      {item.qty_needs_repair}
+                      {item.item_type === "tool" ? item.qty_needs_repair : "—"}
                     </td>
                     <td className="px-4 py-3">
                       {restock && (
@@ -429,10 +433,14 @@ function InventoryContent() {
                   </div>
 
                   {/* Status Counters */}
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div
+                    className={`mt-3 grid gap-2 text-center ${
+                      item.item_type === "tool" ? "grid-cols-3" : "grid-cols-2"
+                    }`}
+                  >
                     <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1.5">
                       <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        Working Fine
+                        {item.item_type === "tool" ? "Working Fine" : "In Stock"}
                       </p>
                       <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
                         {item.qty_available}{" "}
@@ -449,14 +457,16 @@ function InventoryContent() {
                         {item.qty_on_site || 0}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5">
-                      <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                        Repair
-                      </p>
-                      <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                        {item.qty_needs_repair}
-                      </p>
-                    </div>
+                    {item.item_type === "tool" && (
+                      <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 px-2 py-1.5">
+                        <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                          Repair
+                        </p>
+                        <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                          {item.qty_needs_repair}
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {restock && (
@@ -518,8 +528,10 @@ function InventoryContent() {
                   : `Restock: ${restockTarget.name}`}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Current Working Fine stock: {restockTarget.qty_available}{" "}
-                {restockTarget.unit}
+                {restockTarget.item_type === "tool"
+                  ? "Current Working Fine units"
+                  : "Current warehouse stock"}
+                : {restockTarget.qty_available} {restockTarget.unit}
               </p>
             </div>
             <div>

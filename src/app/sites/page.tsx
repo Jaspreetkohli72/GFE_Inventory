@@ -290,7 +290,11 @@ export default function SitesPage() {
                   <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     Return Date: {formatDateTime(a.returned_at)}
                     {a.qty_returned_good > 0
-                      ? ` • ${a.qty_returned_good} Working Fine`
+                      ? ` • ${a.qty_returned_good} ${
+                          a.item?.item_type === "consumable"
+                            ? "Returned Unused"
+                            : "Working Fine"
+                        }`
                       : ""}
                     {a.qty_returned_repair > 0
                       ? ` • ${a.qty_returned_repair} Needs Repair`

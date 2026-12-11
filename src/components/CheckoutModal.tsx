@@ -78,7 +78,7 @@ function CheckoutSession(props: CheckoutModalProps) {
 
       if (result.item.qty_available <= 0) {
         setScanError(
-          `"${result.item.name}" has 0 Working Fine stock available to assign.`
+          `"${result.item.name}" has 0 stock available in warehouse to assign.`
         );
         return;
       }
