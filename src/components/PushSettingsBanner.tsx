@@ -65,7 +65,7 @@ export function PushSettingsBanner() {
         return;
       }
 
-      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
       if (!vapidKey) {
         setStatusMsg("Missing VAPID public key configuration.");
         setLoading(false);
@@ -134,7 +134,15 @@ export function PushSettingsBanner() {
       const res = await fetch("/api/push/test", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Test failed");
-      setStatusMsg(`Test notification dispatched to ${data.sent} device(s).`);
+      if (data.sent === 0 && data.lastError) {
+        setStatusMsg(`Push failed (${data.lastError})`);
+      } else {
+        setStatusMsg(
+          `Test notification dispatched to ${data.sent} device(s)${
+            data.failed ? ` (${data.failed} failed)` : ""
+          }.`
+        );
+      }
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : "Test push failed");
     } finally {
