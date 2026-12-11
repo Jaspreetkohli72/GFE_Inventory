@@ -1,0 +1,64 @@
+import type { ActivityActionType, UnitStatus } from "@/types/inventory";
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export const UNIT_STATUS_META: Record<
+  UnitStatus,
+  { label: string; badgeClass: string }
+> = {
+  working_fine: {
+    label: "Working Fine",
+    badgeClass:
+      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+  },
+  on_site: {
+    label: "Out on Site",
+    badgeClass:
+      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800",
+  },
+  needs_repair: {
+    label: "Needs Repair",
+    badgeClass:
+      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
+  },
+  retired: {
+    label: "Retired",
+    badgeClass:
+      "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+  },
+};
+
+export const ACTION_LABEL: Record<ActivityActionType, string> = {
+  created: "Item Added",
+  checkout: "Taken to Site",
+  return_good: "Returned (Working Fine)",
+  return_repair: "Returned (Needs Repair)",
+  consumed: "Used on Site",
+  repaired: "Repaired",
+  restocked: "Restocked",
+  retired: "Retired / Scrapped",
+  stock_audit: "Physical Stock Match",
+  updated: "Updated",
+};
