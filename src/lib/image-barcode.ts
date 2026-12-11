@@ -8,7 +8,6 @@ import {
   GlobalHistogramBinarizer,
   HTMLCanvasElementLuminanceSource,
   HybridBinarizer,
-  InvertedLuminanceSource,
   MultiFormatReader,
 } from "@zxing/library";
 
@@ -27,7 +26,41 @@ interface LoadedSource {
   cleanup: () => void;
 }
 
+/**
+ * Prefer native <img> decoding first because iOS Safari/PWA reliably applies
+ * EXIF orientation and handles large HEIC->JPEG camera captures via <img>,
+ * whereas createImageBitmap() can fail or drop orientation on some iOS versions.
+ */
 async function loadImageSource(file: File): Promise<LoadedSource> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("img_load_failed"));
+      el.src = url;
+    });
+
+    if (typeof img.decode === "function") {
+      await img.decode().catch(() => {});
+    }
+
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (w > 0 && h > 0) {
+      return {
+        width: w,
+        height: h,
+        drawTo: (ctx, sx, sy, sw, sh, dw, dh) => {
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+        },
+        cleanup: () => URL.revokeObjectURL(url),
+      };
+    }
+  } catch {
+    URL.revokeObjectURL(url);
+  }
+
   if (typeof createImageBitmap === "function") {
     try {
       const bitmap = await createImageBitmap(file);
@@ -43,46 +76,20 @@ async function loadImageSource(file: File): Promise<LoadedSource> {
       }
       bitmap.close();
     } catch {
-      // Fallback to <img> element below
+      // fall through
     }
   }
 
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () =>
-        reject(
-          new Error(
-            "Could not load this image format. Try taking a photo directly with Snap Photo."
-          )
-        );
-      el.src = url;
-    });
-
-    if (typeof img.decode === "function") {
-      await img.decode().catch(() => {});
-    }
-
-    return {
-      width: img.naturalWidth || img.width,
-      height: img.naturalHeight || img.height,
-      drawTo: (ctx, sx, sy, sw, sh, dw, dh) => {
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
-      },
-      cleanup: () => URL.revokeObjectURL(url),
-    };
-  } catch (err) {
-    URL.revokeObjectURL(url);
-    throw err;
-  }
+  throw new Error(
+    "Could not open that image format on this device. Try taking a fresh photo with Snap Photo."
+  );
 }
 
 function renderPassToCanvas(
   src: LoadedSource,
   maxDim: number,
-  cropRatio = 1
+  cropRatio = 1,
+  boostContrast = false
 ): HTMLCanvasElement {
   const sw = Math.max(1, Math.round(src.width * cropRatio));
   const sh = Math.max(1, Math.round(src.height * cropRatio));
@@ -100,7 +107,11 @@ function renderPassToCanvas(
   if (ctx) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, dw, dh);
+    if (boostContrast && "filter" in ctx) {
+      ctx.filter = "grayscale(100%) contrast(160%)";
+    }
     src.drawTo(ctx, sx, sy, sw, sh, dw, dh);
+    ctx.filter = "none";
   }
   return canvas;
 }
@@ -140,14 +151,13 @@ function getZxingReader(): MultiFormatReader {
   return reader;
 }
 
-function tryZxingOnCanvas(canvas: HTMLCanvasElement): string | null {
+function tryZxingOnCanvas(
+  canvas: HTMLCanvasElement,
+  tryRotated = false
+): string | null {
   const reader = getZxingReader();
-  const luminance = new HTMLCanvasElementLuminanceSource(canvas);
-
-  const sources = [
-    luminance,
-    new InvertedLuminanceSource(luminance),
-  ];
+  const base = new HTMLCanvasElementLuminanceSource(canvas);
+  const sources = tryRotated ? [base, base.rotateCounterClockwise()] : [base];
 
   for (const source of sources) {
     try {
@@ -156,7 +166,7 @@ function tryZxingOnCanvas(canvas: HTMLCanvasElement): string | null {
       );
       if (result?.getText()?.trim()) return result.getText().trim();
     } catch {
-      // try GlobalHistogramBinarizer
+      // try histogram binarizer
     }
 
     try {
@@ -172,58 +182,56 @@ function tryZxingOnCanvas(canvas: HTMLCanvasElement): string | null {
   return null;
 }
 
+async function tryNativeDetector(
+  canvas: HTMLCanvasElement
+): Promise<string | null> {
+  if (typeof window === "undefined" || !("BarcodeDetector" in window)) {
+    return null;
+  }
+  try {
+    const Detector = (
+      window as unknown as {
+        BarcodeDetector: new () => {
+          detect: (
+            img: ImageBitmapSource
+          ) => Promise<Array<{ rawValue?: string }>>;
+        };
+      }
+    ).BarcodeDetector;
+    const hits = await new Detector().detect(canvas);
+    return hits.find((h) => h.rawValue?.trim())?.rawValue?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function decodeCodeFromPhoto(file: File): Promise<string> {
   const src = await loadImageSource(file);
 
   try {
-    // Pass 1: Fast 900px full frame (handles most QR & barcodes in ~50-120ms)
-    const canvas900 = renderPassToCanvas(src, 900, 1);
+    // Pass 1: 900px full frame
+    const cFull = renderPassToCanvas(src, 900, 1);
+    const hit1 =
+      (await tryNativeDetector(cFull)) ||
+      tryJsQrOnCanvas(cFull) ||
+      tryZxingOnCanvas(cFull, true);
+    if (hit1) return hit1;
 
-    if (typeof window !== "undefined" && "BarcodeDetector" in window) {
-      try {
-        const Detector = (
-          window as unknown as {
-            BarcodeDetector: new () => {
-              detect: (
-                img: ImageBitmapSource
-              ) => Promise<Array<{ rawValue?: string }>>;
-            };
-          }
-        ).BarcodeDetector;
-        const hits = await new Detector().detect(canvas900);
-        const nativeHit = hits.find((h) => h.rawValue?.trim())?.rawValue?.trim();
-        if (nativeHit) return nativeHit;
-      } catch {
-        // continue
-      }
-    }
+    // Pass 2: 50% center crop (preserves detail for small barcodes/QRs in 12MP+ photos)
+    const cMid = renderPassToCanvas(src, 900, 0.5);
+    const hit2 =
+      (await tryNativeDetector(cMid)) ||
+      tryJsQrOnCanvas(cMid) ||
+      tryZxingOnCanvas(cMid, true);
+    if (hit2) return hit2;
 
-    const qr1 = tryJsQrOnCanvas(canvas900);
-    if (qr1) return qr1;
-
-    const zx1 = tryZxingOnCanvas(canvas900);
-    if (zx1) return zx1;
-
-    // Pass 2: Center 60% crop at 750px (great for smaller labels inside a wide camera frame)
-    const canvasCrop = renderPassToCanvas(src, 750, 0.6);
-    const qr2 = tryJsQrOnCanvas(canvasCrop);
-    if (qr2) return qr2;
-
-    const zx2 = tryZxingOnCanvas(canvasCrop);
-    if (zx2) return zx2;
-
-    // Pass 3: Higher resolution 1400px pass only if photo was large & dense
-    if (Math.max(src.width, src.height) > 1200) {
-      const canvas1400 = renderPassToCanvas(src, 1400, 1);
-      const qr3 = tryJsQrOnCanvas(canvas1400);
-      if (qr3) return qr3;
-
-      const zx3 = tryZxingOnCanvas(canvas1400);
-      if (zx3) return zx3;
-    }
+    // Pass 3: 32% tight center crop with contrast boost (for glare / distant labels)
+    const cTight = renderPassToCanvas(src, 800, 0.32, true);
+    const hit3 = tryJsQrOnCanvas(cTight) || tryZxingOnCanvas(cTight, true);
+    if (hit3) return hit3;
 
     throw new Error(
-      "Could not detect a QR code or barcode in that photo. Try filling the frame with the code in bright light."
+      `Could not detect a QR code or barcode (${src.width}x${src.height}). Move closer so the label fills the center of the photo.`
     );
   } finally {
     src.cleanup();
