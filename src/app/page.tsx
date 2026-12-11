@@ -129,10 +129,18 @@ export default function HomePage() {
     };
   }, [fetchAll, loadModalRefs]);
 
-  const totalWorkingFineTools = items
-    .filter((i) => i.item_type === "tool")
-    .reduce((s, i) => s + i.qty_available, 0);
-  const totalOnSite = items.reduce((s, i) => s + (i.qty_on_site || 0), 0);
+  const toolItems = items.filter((i) => i.item_type === "tool");
+  const totalWorkingFineTools = toolItems.reduce(
+    (s, i) => s + i.qty_available,
+    0
+  );
+  const totalToolsOnSite = toolItems.reduce(
+    (s, i) => s + (i.qty_on_site || 0),
+    0
+  );
+  const activeToolAssignments = assignments.filter(
+    (a) => a.item?.item_type === "tool"
+  );
   const totalNeedsRepair = items.reduce((s, i) => s + i.qty_needs_repair, 0);
   const lowStockItems = items.filter(isItemNeedsRestock);
   const repairItems = items.filter((i) => i.qty_needs_repair > 0);
@@ -201,15 +209,15 @@ export default function HomePage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Out on Site
+              Tools Out on Site
             </span>
             <MapPin className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            {loading ? "—" : totalOnSite}
+            {loading ? "—" : totalToolsOnSite}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {assignments.length} active checkouts
+            {activeToolAssignments.length} active tool checkout(s)
           </p>
         </Link>
 
