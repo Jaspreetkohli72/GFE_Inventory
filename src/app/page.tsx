@@ -481,6 +481,7 @@ export default function HomePage() {
 
       <CheckoutModal
         open={checkoutOpen}
+        startWithScanner={true}
         items={items}
         sites={sites}
         people={people}

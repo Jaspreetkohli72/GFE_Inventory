@@ -72,6 +72,12 @@ function DesktopSidebar() {
   useUsbScanner({
     enabled: pathname !== "/scan" && pathname !== "/reconcile",
     onScan: (code) => {
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[data-scanner-modal="true"]')
+      ) {
+        return;
+      }
       router.push(`/scan?code=${encodeURIComponent(code)}`);
     },
   });

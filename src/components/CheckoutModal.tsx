@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Minus, Plus, UserCheck, Users, X } from "lucide-react";
+import { MapPin, Minus, Plus, QrCode, UserCheck, Users, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   checkoutItem,
   createPerson,
   createSite,
+  findByScanCode,
 } from "@/lib/inventory-api";
+import { BarcodeCameraModal } from "@/components/BarcodeCameraModal";
 import type {
   InventoryItem,
   InventoryPerson,
@@ -22,6 +24,7 @@ interface CheckoutModalProps {
   people: InventoryPerson[];
   initialItemId?: string;
   initialUnitId?: string;
+  startWithScanner?: boolean;
   onClose: () => void;
   onSuccess: () => void;
   onSiteAdded?: (site: InventorySite) => void;
@@ -36,8 +39,93 @@ function toLocalDatetimeInput(date: Date): string {
 
 export function CheckoutModal(props: CheckoutModalProps) {
   if (!props.open) return null;
-  const formKey = `${props.initialItemId || "auto"}-${props.initialUnitId || "any"}`;
-  return <CheckoutForm key={formKey} {...props} />;
+  return <CheckoutSession {...props} />;
+}
+
+function CheckoutSession(props: CheckoutModalProps) {
+  const [scannerOpen, setScannerOpen] = useState(
+    () => Boolean(props.startWithScanner && !props.initialItemId)
+  );
+  const [selectedItemId, setSelectedItemId] = useState(props.initialItemId);
+  const [selectedUnitId, setSelectedUnitId] = useState(props.initialUnitId);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [resolvingScan, setResolvingScan] = useState(false);
+
+  const handleScanDetected = async (code: string) => {
+    setResolvingScan(true);
+    setScanError(null);
+    try {
+      const result = await findByScanCode(code);
+      if (!result) {
+        setScanError(
+          `No inventory item matched "${code}". Try scanning again or tap "Pick Item Manually".`
+        );
+        return;
+      }
+
+      if (result.kind === "unit" && result.unit) {
+        if (result.unit.status !== "working_fine") {
+          setScanError(
+            `${result.item.name} (${result.unit.unit_label}) is currently "${result.unit.status.replace("_", " ")}" and cannot be assigned.`
+          );
+          return;
+        }
+        setSelectedItemId(result.unit.item_id);
+        setSelectedUnitId(result.unit.id);
+        setScannerOpen(false);
+        return;
+      }
+
+      if (result.item.qty_available <= 0) {
+        setScanError(
+          `"${result.item.name}" has 0 Working Fine stock available to assign.`
+        );
+        return;
+      }
+      setSelectedItemId(result.item.id);
+      setSelectedUnitId(undefined);
+      setScannerOpen(false);
+    } catch (err) {
+      setScanError(
+        err instanceof Error ? err.message : "Could not look up scanned code."
+      );
+    } finally {
+      setResolvingScan(false);
+    }
+  };
+
+  if (scannerOpen) {
+    return (
+      <BarcodeCameraModal
+        open={true}
+        title="Scan Item to Assign"
+        externalError={scanError}
+        busyLabel={resolvingScan ? "Finding item..." : null}
+        enableManualInput={true}
+        skipLabel="Pick Item Manually"
+        onSkip={() => {
+          setScanError(null);
+          setScannerOpen(false);
+        }}
+        onDetected={handleScanDetected}
+        onClose={props.onClose}
+      />
+    );
+  }
+
+  const formKey = `${selectedItemId || "auto"}-${selectedUnitId || "any"}`;
+  return (
+    <CheckoutForm
+      key={formKey}
+      {...props}
+      initialItemId={selectedItemId}
+      initialUnitId={selectedUnitId}
+      onRequestScan={() => {
+        setScanError(null);
+        setScannerOpen(true);
+      }}
+    />
+  );
 }
 
 function CheckoutForm({
@@ -50,7 +138,8 @@ function CheckoutForm({
   onSuccess,
   onSiteAdded,
   onPersonAdded,
-}: CheckoutModalProps) {
+  onRequestScan,
+}: CheckoutModalProps & { onRequestScan: () => void }) {
   const availableItems = useMemo(
     () => items.filter((i) => i.qty_available > 0),
     [items]
@@ -261,9 +350,19 @@ function CheckoutForm({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Inventory Item *
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Inventory Item *
+              </label>
+              <button
+                type="button"
+                onClick={onRequestScan}
+                className="flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                Scan Item
+              </button>
+            </div>
             <select
               value={itemId}
               onChange={(e) => setItemId(e.target.value)}
