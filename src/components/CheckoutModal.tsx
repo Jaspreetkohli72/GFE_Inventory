@@ -240,7 +240,7 @@ function CheckoutForm({
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5">
+      <div className="max-h-[90vh] w-full max-w-lg sm:max-w-xl overflow-y-auto rounded-t-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -398,18 +398,18 @@ function CheckoutForm({
                   placeholder="Site name (e.g. Site A - Sector 14)"
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={newSiteLocation}
                     onChange={(e) => setNewSiteLocation(e.target.value)}
                     placeholder="Location / Address (optional)"
-                    className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                   <button
                     type="button"
                     onClick={handleSaveInlineSite}
-                    className="rounded-lg bg-slate-900 dark:bg-amber-500 px-3 py-2 text-xs font-semibold text-white dark:text-slate-950"
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-amber-500 px-3 py-2 text-xs font-semibold text-white dark:text-slate-950"
                   >
                     Save
                   </button>
@@ -434,16 +434,16 @@ function CheckoutForm({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <div className="mb-1 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <UserCheck className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                   Site Supervisor
                 </label>
                 <button
                   type="button"
                   onClick={() => setAddingSup((v) => !v)}
-                  className="text-xs font-semibold text-amber-600 dark:text-amber-400"
+                  className="shrink-0 whitespace-nowrap text-xs font-semibold text-amber-600 dark:text-amber-400"
                 >
                   {addingSup ? "Cancel" : "+ Add"}
                 </button>
@@ -455,20 +455,20 @@ function CheckoutForm({
                     value={newSupName}
                     onChange={(e) => setNewSupName(e.target.value)}
                     placeholder="Supervisor name"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                   />
-                  <div className="flex gap-1.5">
+                  <div className="flex items-center gap-1.5">
                     <input
                       type="tel"
                       value={newSupPhone}
                       onChange={(e) => setNewSupPhone(e.target.value)}
                       placeholder="Phone (opt)"
-                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                     />
                     <button
                       type="button"
                       onClick={() => handleSaveInlinePerson("supervisor")}
-                      className="rounded-lg bg-slate-900 dark:bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white dark:text-slate-950"
+                      className="shrink-0 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white dark:text-slate-950"
                     >
                       Save
                     </button>
@@ -490,16 +490,16 @@ function CheckoutForm({
               )}
             </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  <Users className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                  <Users className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                   Site Leader
                 </label>
                 <button
                   type="button"
                   onClick={() => setAddingLeader((v) => !v)}
-                  className="text-xs font-semibold text-amber-600 dark:text-amber-400"
+                  className="shrink-0 whitespace-nowrap text-xs font-semibold text-amber-600 dark:text-amber-400"
                 >
                   {addingLeader ? "Cancel" : "+ Add"}
                 </button>
@@ -511,20 +511,20 @@ function CheckoutForm({
                     value={newLeaderName}
                     onChange={(e) => setNewLeaderName(e.target.value)}
                     placeholder="Leader name"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                   />
-                  <div className="flex gap-1.5">
+                  <div className="flex items-center gap-1.5">
                     <input
                       type="tel"
                       value={newLeaderPhone}
                       onChange={(e) => setNewLeaderPhone(e.target.value)}
                       placeholder="Phone (opt)"
-                      className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                     />
                     <button
                       type="button"
                       onClick={() => handleSaveInlinePerson("leader")}
-                      className="rounded-lg bg-slate-900 dark:bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white dark:text-slate-950"
+                      className="shrink-0 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white dark:text-slate-950"
                     >
                       Save
                     </button>

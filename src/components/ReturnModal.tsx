@@ -18,7 +18,7 @@ function toLocalDatetimeInput(date: Date): string {
   return local.toISOString().slice(0, 16);
 }
 
-type UnitReturnChoice = "keep" | "working_fine" | "needs_repair";
+type UnitCondition = "working_fine" | "needs_repair";
 
 export function ReturnModal(props: ReturnModalProps) {
   if (!props.assignment) return null;
@@ -54,17 +54,21 @@ function ReturnForm({
   const [returnedAt, setReturnedAt] = useState(() =>
     toLocalDatetimeInput(new Date())
   );
-  const [unitChoices, setUnitChoices] = useState<
-    Record<string, UnitReturnChoice>
-  >(() => {
-    const init: Record<string, UnitReturnChoice> = {};
-    for (const au of activeUnits) {
-      if (focusUnitId) {
-        init[au.unit_id] =
-          au.unit_id === focusUnitId ? "working_fine" : "keep";
-      } else {
-        init[au.unit_id] = "working_fine";
+  const [selectedUnits, setSelectedUnits] = useState<Record<string, boolean>>(
+    () => {
+      const init: Record<string, boolean> = {};
+      for (const au of activeUnits) {
+        init[au.unit_id] = focusUnitId ? au.unit_id === focusUnitId : true;
       }
+      return init;
+    }
+  );
+  const [unitChoices, setUnitChoices] = useState<
+    Record<string, "working_fine" | "needs_repair">
+  >(() => {
+    const init: Record<string, "working_fine" | "needs_repair"> = {};
+    for (const au of activeUnits) {
+      init[au.unit_id] = "working_fine";
     }
     return init;
   });
@@ -78,7 +82,10 @@ function ReturnForm({
   const [error, setError] = useState<string | null>(null);
 
   const isTool = assignment.item?.item_type === "tool";
-  const hasRepairSelected = Object.values(unitChoices).includes("needs_repair");
+  const hasRepairSelected = activeUnits.some(
+    (au) =>
+      selectedUnits[au.unit_id] && unitChoices[au.unit_id] === "needs_repair"
+  );
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -99,16 +106,17 @@ function ReturnForm({
       }
 
       if (isTool) {
-        const returns = Object.entries(unitChoices)
-          .filter(([, choice]) => choice !== "keep")
-          .map(([unit_id, choice]) => ({
-            unit_id,
-            condition: choice as "working_fine" | "needs_repair",
+        const returns = activeUnits
+          .filter((au) => selectedUnits[au.unit_id])
+          .map((au) => ({
+            unit_id: au.unit_id,
+            condition: (unitChoices[au.unit_id] ||
+              "working_fine") as UnitCondition,
             notes: notes.trim() || undefined,
           }));
 
         if (returns.length === 0) {
-          setError("Mark at least one unit as Working Fine or Needs Repair.");
+          setError("Select at least one unit to return.");
           setSubmitting(false);
           return;
         }
@@ -188,70 +196,83 @@ function ReturnForm({
               </label>
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {activeUnits.map((au) => {
+                  const isSelected = Boolean(selectedUnits[au.unit_id]);
                   const choice = unitChoices[au.unit_id] || "working_fine";
                   return (
                     <div
                       key={au.unit_id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-3"
+                      className={`rounded-xl border p-3 transition ${
+                        isSelected
+                          ? "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70"
+                          : "border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 opacity-65"
+                      }`}
                     >
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                          {au.unit?.unit_label || "Unit"}
-                        </span>
-                        <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {activeUnits.length > 1 && (
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={(e) =>
+                                setSelectedUnits((p) => ({
+                                  ...p,
+                                  [au.unit_id]: e.target.checked,
+                                }))
+                              }
+                              aria-label={`Include ${au.unit?.unit_label || "Unit"} in return`}
+                              className="h-4 w-4 shrink-0 rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                            />
+                          )}
+                          <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                            {au.unit?.unit_label || "Unit"}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs text-slate-500 dark:text-slate-400">
                           {au.unit?.qr_code}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setSelectedUnits((p) => ({
+                              ...p,
+                              [au.unit_id]: true,
+                            }));
                             setUnitChoices((p) => ({
                               ...p,
                               [au.unit_id]: "working_fine",
-                            }))
-                          }
-                          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold border ${
-                            choice === "working_fine"
+                            }));
+                          }}
+                          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold border ${
+                            isSelected && choice === "working_fine"
                               ? "border-emerald-600 bg-emerald-600 text-white"
                               : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
                           }`}
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                           Working Fine
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setSelectedUnits((p) => ({
+                              ...p,
+                              [au.unit_id]: true,
+                            }));
                             setUnitChoices((p) => ({
                               ...p,
                               [au.unit_id]: "needs_repair",
-                            }))
-                          }
-                          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold border ${
-                            choice === "needs_repair"
+                            }));
+                          }}
+                          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold border ${
+                            isSelected && choice === "needs_repair"
                               ? "border-amber-600 bg-amber-600 text-white"
                               : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
                           }`}
                         >
-                          <Wrench className="h-3.5 w-3.5" />
+                          <Wrench className="h-3.5 w-3.5 shrink-0" />
                           Needs Repair
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setUnitChoices((p) => ({
-                              ...p,
-                              [au.unit_id]: "keep",
-                            }))
-                          }
-                          className={`rounded-lg py-2 text-xs font-semibold border ${
-                            choice === "keep"
-                              ? "border-slate-800 dark:border-white bg-slate-800 dark:bg-white text-white dark:text-slate-950"
-                              : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          Still on Site
                         </button>
                       </div>
                     </div>

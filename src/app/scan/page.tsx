@@ -193,7 +193,7 @@ function ScanContent() {
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
         </div>
 
-        <form onSubmit={handleManualSubmit} className="flex gap-2">
+        <form onSubmit={handleManualSubmit} className="flex items-center gap-2">
           <input
             ref={inputRef}
             type="text"
@@ -201,12 +201,12 @@ function ScanContent() {
             onChange={(e) => setCodeInput(e.target.value)}
             data-scanner-input="true"
             placeholder="Scan or type INV- / INVU- / barcode..."
-            className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm font-mono text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm font-mono text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
           />
           <button
             type="submit"
             disabled={searching}
-            className="rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 px-4 py-3 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-slate-700"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 px-4 py-3 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-slate-700"
           >
             {searching ? "..." : "Find"}
           </button>

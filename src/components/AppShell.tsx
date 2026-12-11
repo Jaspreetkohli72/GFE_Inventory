@@ -10,11 +10,13 @@ import {
   Home,
   MapPin,
   QrCode,
+  RefreshCw,
   ScanBarcode,
   Wrench,
 } from "lucide-react";
 import { useUsbScanner } from "@/hooks/useUsbScanner";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { invalidateInventoryCache } from "@/lib/inventory-api";
 
 const DESKTOP_NAV = [
   { href: "/", label: "Dashboard", icon: Home },
@@ -33,10 +35,39 @@ const MOBILE_TABS = [
   { href: "/alerts", label: "Alerts", icon: Bell },
 ];
 
+function useAppRefresh() {
+  const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refreshApp = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      invalidateInventoryCache();
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        await Promise.race([
+          navigator.serviceWorker
+            .getRegistration()
+            .then((reg) => reg?.update())
+            .catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, 400)),
+        ]);
+      }
+      router.refresh();
+      window.location.reload();
+    } catch {
+      window.location.reload();
+    }
+  };
+
+  return { refreshing, refreshApp };
+}
+
 function DesktopSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [quickScan, setQuickScan] = useState("");
+  const { refreshing, refreshApp } = useAppRefresh();
 
   useUsbScanner({
     enabled: pathname !== "/scan" && pathname !== "/reconcile",
@@ -108,9 +139,23 @@ function DesktopSidebar() {
         </form>
 
         <div className="space-y-1.5">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-            Appearance
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Appearance
+            </p>
+            <button
+              type="button"
+              onClick={refreshApp}
+              disabled={refreshing}
+              title="Refresh PWA & sync latest data"
+              className="flex items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </button>
+          </div>
           <ThemeToggle />
         </div>
       </div>
@@ -120,22 +165,35 @@ function DesktopSidebar() {
 
 function MobileHeaderAndNav() {
   const pathname = usePathname();
+  const { refreshing, refreshApp } = useAppRefresh();
   return (
     <header className="no-print sticky top-0 z-30 bg-slate-900 dark:bg-slate-950 text-white shadow-sm border-b border-slate-800/80 md:hidden pt-[env(safe-area-inset-top)]">
       <div className="flex items-center justify-between px-4 py-3">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-slate-950">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-slate-950">
             <Wrench className="h-4 w-4" />
           </div>
-          <span className="text-base font-bold tracking-tight">
+          <span className="truncate text-base font-bold tracking-tight">
             GFE Inventory
           </span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={refreshApp}
+            disabled={refreshing}
+            aria-label="Refresh app"
+            title="Refresh app & sync data"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 active:scale-95 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+          </button>
           <ThemeToggle compact />
           <Link
             href="/reconcile"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
               pathname.startsWith("/reconcile")
                 ? "bg-amber-500 text-slate-950"
                 : "bg-slate-800 text-slate-200"

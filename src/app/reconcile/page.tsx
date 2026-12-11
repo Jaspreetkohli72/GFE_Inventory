@@ -312,9 +312,9 @@ export default function ReconcilePage() {
               e.preventDefault();
               handleScanMatch(scanCode);
             }}
-            className="flex flex-1 gap-2"
+            className="flex min-w-0 flex-1 gap-2"
           >
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <ScanBarcode className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-600 dark:text-amber-400" />
               <input
                 ref={scanInputRef}
@@ -329,15 +329,15 @@ export default function ReconcilePage() {
             <button
               type="button"
               onClick={() => setCameraOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-white"
+              className="flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-white"
             >
               <Camera className="h-4 w-4" />
               Camera
             </button>
           </form>
 
-          <div className="flex flex-1 gap-2">
-            <div className="relative flex-1">
+          <div className="flex min-w-0 flex-1 gap-2">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
