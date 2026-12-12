@@ -1,33 +1,40 @@
 # GFE Inventory Manager
 
-A mobile-first, responsive (mobile, tablet & PC) Next.js App Router inventory management PWA backed by **Supabase** (Postgres + Storage) and **Web Push Notifications**.
+A mobile-first, responsive (**Mobile PWA, Tablet & Desktop**) Next.js 16 App Router inventory management system powered by **Supabase** (Postgres + Storage) and **VAPID Web Push Notifications**.
 
-## Features
+## Documentation Index
 
-- **Hybrid Inventory Model:**
-  - **Reusable Tools:** Each physical piece gets its own unique unit label, printable QR code (`INVU-...`), optional manufacturer barcode/serial number, and individual status (`Working Fine`, `Out on Site`, `Needs Repair`, `Retired`).
-  - **Consumables:** Bulk quantity tracking with `min_stock_threshold` alerts (`Needs Restock`).
-- **Site Assignment & Returns:** Split tool or consumable quantities across multiple sites (`taken_at`, `site`, `qty`, `site_supervisor`, `site_leader`) with inline quick-add for Sites, Supervisors, and Leaders. Return date (`returned_at`) is recorded when items are returned, with per-unit condition check-in (`Working Fine` vs. `Needs Repair` + damage photo).
-- **Dual Barcode & QR Scanning:** Phone/PC camera scanner (`html5-qrcode`) plus global external USB barcode/QR reader gun (HID keyboard-wedge) support.
-- **Physical Stock Match (`/reconcile`):** Walk-through warehouse stock verification by scanning QR/barcodes or entering manual physical counts, with live variance preview and audit logs.
-- **System Push Notifications (PWA + VAPID):** OS-level Notification Center alerts on iOS (16.4+ installed to Home Screen), Android, Windows, and macOS when consumables drop below threshold or tools need repair.
+| Document | Audience | Covers |
+|---|---|---|
+| **[User & Field Guide](docs/USER_GUIDE.md)** | Field & Warehouse Team | PWA install, Refresh button, light/dark mode, scanning (camera, photo upload, USB gun), per-unit tool QRs, date-labeled sites, Active/Inactive site closing, consumable returns, **Mark Consumed**, and **Physical Stock Match**. |
+| **[Architecture & UI Guide](docs/ARCHITECTURE.md)** | Developers | App Router pages, UI components, responsive `AppShell`, client SWR cache (`inventory-api.ts`), barcode decoding pipeline, and USB HID keyboard-wedge hook. |
+| **[Database Schema & RPCs](docs/DATABASE.md)** | Developers / DBAs | `supabase/schema.sql`, all 10 `inventory_*` tables, constraints, indexes, atomic Postgres RPCs, Storage bucket setup, and ERP table isolation guarantees. |
+| **[API Routes & Web Push](docs/API_AND_PUSH.md)** | Developers | Push subscription/notify/test/cron endpoints, `public/sw.js`, VAPID Apple Push requirements, `vercel.json` cron digest, and `scripts/notify-build.mjs` build-update pushes. |
+| **[Setup & Deployment](docs/DEPLOYMENT.md)** | Operators / DevOps | Environment variables, Supabase setup, local LAN testing, Vercel deployment, and browser troubleshooting. |
 
-## Setup
+## Core Capabilities
 
-1. **Database Schema (`supabase/schema.sql`):**
-   - Run `supabase/schema.sql` in your Supabase SQL Editor (creates `inventory_*` tables, atomic RPCs, and the `inventory-photos` storage bucket without modifying any existing tables).
-2. **Environment Variables (`.env.local`):**
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
-   - `VAPID_PRIVATE_KEY`
-   - `VAPID_SUBJECT`
-   - `CRON_SECRET`
-3. **Run Locally:**
-   ```bash
-   npm install
-   npm run dev
-   ```
-4. **Deploy to Vercel:**
-   - Add the same environment variables in your Vercel Project Settings.
-   - `vercel.json` configures a daily `/api/cron/alerts` summary check at `08:00 UTC`.
+- **Hybrid Tool & Consumable Tracking:**
+  - **Reusable Tools:** Serialized per-unit records (`#1`, `#2`, or custom labels like `Grinder A` / `Grinder B`), each with its own printable `INVU-...` QR code and status (`Working Fine`, `Out on Site`, `Needs Repair`, `Retired`).
+  - **Consumables:** Bulk stock quantities (`In Stock`), low-stock thresholds (`Needs Restock`), auto-calculated site consumption (`Used on Site (Auto)`), and one-tap **Mark Consumed**.
+- **Scanner-First Site Checkouts:** Clicking **Assign to Site** opens the QR/Barcode scanner first (supporting phone live camera, photo upload, or external USB reader gun) and automatically pre-fills the scanned item and exact unit.
+- **Date-Labeled Site Lifecycle (`/sites`):** Sites carry a `site_date`, `Active` / `Inactive` status, and a return-before-closing prompt when marking a site inactive. Inactive sites remain permanently visible with complete tool return condition breakdowns and consumable usage totals.
+- **Warehouse Physical Match (`/reconcile`):** Audit physical warehouse stock via scanner or manual counts with real-time discrepancy summaries.
+- **OS Push Notifications:** Instant alerts for low-stock consumables, broken tools needing repair, daily digest checks, and automatic `postbuild` app-update notifications when deploying to Vercel.
+
+## Quick Start
+
+```bash
+npm install
+npm run lint
+npm run dev
+```
+
+For production build & local LAN server:
+
+```bash
+npm run build
+npx next start -H 0.0.0.0 -p 3000
+```
+
+See [Setup & Deployment](docs/DEPLOYMENT.md) for environment variables and Supabase SQL configuration.
