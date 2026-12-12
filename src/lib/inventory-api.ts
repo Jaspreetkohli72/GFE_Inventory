@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getLocalDateInputValue } from "@/lib/format";
 import {
   getRemainingQty,
   type InventoryActivityLog,
@@ -11,6 +12,7 @@ import {
   type InventoryToolUnit,
   type ItemType,
   type PersonRoleType,
+  type SiteStatus,
 } from "@/types/inventory";
 
 interface CacheEntry<T> {
@@ -149,6 +151,8 @@ export async function fetchSites(force = false): Promise<InventorySite[]> {
       const { data, error } = await supabase
         .from("inventory_sites")
         .select("*")
+        .order("site_date", { ascending: false })
+        .order("created_at", { ascending: false })
         .order("name", { ascending: true });
       if (error) throw new Error(error.message);
       return data || [];
@@ -159,16 +163,63 @@ export async function fetchSites(force = false): Promise<InventorySite[]> {
 
 export async function createSite(
   name: string,
-  location?: string
+  location?: string,
+  siteDate?: string
 ): Promise<InventorySite> {
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("inventory_sites")
-    .insert({ name: name.trim(), location: location?.trim() || null })
+    .insert({
+      name: name.trim(),
+      location: location?.trim() || null,
+      site_date: siteDate?.trim() || getLocalDateInputValue(),
+      status: "active",
+    })
     .select("*")
     .single();
   if (error) throw new Error(error.message);
   invalidateInventoryCache("sites");
+  return data;
+}
+
+export async function updateSiteDetails(
+  siteId: string,
+  updates: Partial<{
+    name: string;
+    location: string | null;
+    site_date: string;
+  }>
+): Promise<InventorySite> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("inventory_sites")
+    .update(updates)
+    .eq("id", siteId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  invalidateInventoryCache("sites");
+  invalidateInventoryCache("assignments");
+  return data;
+}
+
+export async function setSiteStatus(
+  siteId: string,
+  status: SiteStatus
+): Promise<InventorySite> {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("inventory_sites")
+    .update({
+      status,
+      inactive_at: status === "inactive" ? new Date().toISOString() : null,
+    })
+    .eq("id", siteId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  invalidateInventoryCache("sites");
+  invalidateInventoryCache("assignments");
   return data;
 }
 

@@ -10,6 +10,8 @@ export type AssignmentStatus =
 
 export type PersonRoleType = "supervisor" | "leader" | "both";
 
+export type SiteStatus = "active" | "inactive";
+
 export type ActivityActionType =
   | "created"
   | "checkout"
@@ -70,6 +72,9 @@ export interface InventorySite {
   id: string;
   name: string;
   location: string | null;
+  site_date: string;
+  status: SiteStatus;
+  inactive_at: string | null;
   created_at: string;
 }
 

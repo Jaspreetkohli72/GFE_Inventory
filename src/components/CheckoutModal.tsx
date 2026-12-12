@@ -9,6 +9,7 @@ import {
   createSite,
   findByScanCode,
 } from "@/lib/inventory-api";
+import { formatShortDate, getLocalDateInputValue } from "@/lib/format";
 import { BarcodeCameraModal } from "@/components/BarcodeCameraModal";
 import type {
   InventoryItem,
@@ -160,6 +161,9 @@ function CheckoutForm({
 
   const [addingSite, setAddingSite] = useState(false);
   const [newSiteName, setNewSiteName] = useState("");
+  const [newSiteDate, setNewSiteDate] = useState(() =>
+    getLocalDateInputValue()
+  );
   const [newSiteLocation, setNewSiteLocation] = useState("");
 
   const [addingSup, setAddingSup] = useState(false);
@@ -220,6 +224,11 @@ function CheckoutForm({
     };
   }, [selectedItem, initialUnitId]);
 
+  const activeSites = useMemo(
+    () => sites.filter((s) => s.status !== "inactive"),
+    [sites]
+  );
+
   const supervisors = people.filter(
     (p) => p.role_type === "supervisor" || p.role_type === "both"
   );
@@ -246,7 +255,11 @@ function CheckoutForm({
   const handleSaveInlineSite = async () => {
     if (!newSiteName.trim()) return;
     try {
-      const created = await createSite(newSiteName, newSiteLocation);
+      const created = await createSite(
+        newSiteName,
+        newSiteLocation,
+        newSiteDate
+      );
       onSiteAdded?.(created);
       setSiteId(created.id);
       setNewSiteName("");
@@ -490,13 +503,22 @@ function CheckoutForm({
             </div>
             {addingSite ? (
               <div className="space-y-2 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 p-3">
-                <input
-                  type="text"
-                  value={newSiteName}
-                  onChange={(e) => setNewSiteName(e.target.value)}
-                  placeholder="Site name (e.g. Site A - Sector 14)"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={newSiteName}
+                    onChange={(e) => setNewSiteName(e.target.value)}
+                    placeholder="Site name (e.g. Site A - Sector 14)"
+                    className="min-w-0 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                  <input
+                    type="date"
+                    value={newSiteDate}
+                    onChange={(e) => setNewSiteDate(e.target.value)}
+                    aria-label="Site date"
+                    className="min-w-0 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
@@ -521,10 +543,14 @@ function CheckoutForm({
                 required
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
               >
-                <option value="">Select site...</option>
-                {sites.map((s) => (
+                <option value="">
+                  {activeSites.length === 0
+                    ? "No active sites — click + Add Site"
+                    : "Select active site..."}
+                </option>
+                {activeSites.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {formatShortDate(s.site_date)} — {s.name}
                     {s.location ? ` (${s.location})` : ""}
                   </option>
                 ))}

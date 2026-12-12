@@ -38,10 +38,17 @@ CREATE INDEX IF NOT EXISTS idx_inventory_items_qr ON public.inventory_items(qr_c
 -- 3. Sites
 CREATE TABLE IF NOT EXISTS public.inventory_sites (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL UNIQUE,
+  name text NOT NULL,
   location text,
-  created_at timestamptz NOT NULL DEFAULT now()
+  site_date date NOT NULL DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  inactive_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (name, site_date)
 );
+
+CREATE INDEX IF NOT EXISTS idx_inventory_sites_status_date
+  ON public.inventory_sites(status, site_date DESC, created_at DESC);
 
 -- 4. Site Supervisors & Site Leaders
 CREATE TABLE IF NOT EXISTS public.inventory_people (
