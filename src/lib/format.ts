@@ -76,3 +76,13 @@ export const ACTION_LABEL: Record<ActivityActionType, string> = {
   stock_audit: "Physical Stock Match",
   updated: "Updated",
 };
+
+export function formatLogActionLabel(
+  actionType: ActivityActionType,
+  details?: Record<string, unknown> | null
+): string {
+  if (actionType === "consumed" && details?.workshop === true) {
+    return "Consumed in Workshop";
+  }
+  return ACTION_LABEL[actionType];
+}

@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Hammer,
   MapPin,
   Pencil,
   Plus,
@@ -36,6 +37,7 @@ import {
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { CloseSiteModal } from "@/components/CloseSiteModal";
 import { ReturnModal } from "@/components/ReturnModal";
+import { WorkshopModal } from "@/components/WorkshopModal";
 import {
   getRemainingQty,
   type InventoryAssignment,
@@ -105,6 +107,7 @@ export default function SitesPage() {
   const [editDateValue, setEditDateValue] = useState("");
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
@@ -313,6 +316,14 @@ export default function SitesPage() {
           >
             <Send className="h-4 w-4" />
             Assign to Site
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkshopOpen(true)}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-500"
+          >
+            <Hammer className="h-4 w-4" />
+            Assign to Workshop
           </button>
         </div>
       </div>
@@ -1000,6 +1011,14 @@ export default function SitesPage() {
             : []
         }
         onClose={() => setClosingSite(null)}
+        onSuccess={() => loadData()}
+      />
+
+      <WorkshopModal
+        open={workshopOpen}
+        startWithScanner={true}
+        items={items}
+        onClose={() => setWorkshopOpen(false)}
         onSuccess={() => loadData()}
       />
     </div>

@@ -8,6 +8,7 @@ import {
   Boxes,
   CheckCircle2,
   ClipboardCheck,
+  Hammer,
   MapPin,
   Plus,
   QrCode,
@@ -24,10 +25,11 @@ import {
   getCachedSnapshot,
   markConsumableAllUsed,
 } from "@/lib/inventory-api";
-import { ACTION_LABEL, formatDateTime } from "@/lib/format";
+import { formatDateTime, formatLogActionLabel } from "@/lib/format";
 import { AddItemModal } from "@/components/AddItemModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { ReturnModal } from "@/components/ReturnModal";
+import { WorkshopModal } from "@/components/WorkshopModal";
 import {
   getRemainingQty,
   isItemNeedsRestock,
@@ -65,6 +67,7 @@ export default function HomePage() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
@@ -167,6 +170,14 @@ export default function HomePage() {
           >
             <Send className="h-4 w-4" />
             Assign to Site
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkshopOpen(true)}
+            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-500 active:scale-[0.99]"
+          >
+            <Hammer className="h-4 w-4" />
+            Assign to Workshop
           </button>
           <button
             type="button"
@@ -491,7 +502,7 @@ export default function HomePage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                        {ACTION_LABEL[log.action_type]} —{" "}
+                        {formatLogActionLabel(log.action_type, log.details)} —{" "}
                         {log.item?.name || "Item"}
                         {log.unit ? ` (${log.unit.unit_label})` : ""}
                       </p>
@@ -533,6 +544,14 @@ export default function HomePage() {
       <ReturnModal
         assignment={returnTarget}
         onClose={() => setReturnTarget(null)}
+        onSuccess={() => loadData()}
+      />
+
+      <WorkshopModal
+        open={workshopOpen}
+        startWithScanner={true}
+        items={items}
+        onClose={() => setWorkshopOpen(false)}
         onSuccess={() => loadData()}
       />
     </div>

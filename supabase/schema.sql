@@ -509,6 +509,73 @@ BEGIN
 END;
 $$;
 
+-- 3b. Assign Consumable to Workshop (immediately marks consumed; no return)
+CREATE OR REPLACE FUNCTION public.inventory_consume_in_workshop(
+  p_item_id uuid,
+  p_qty integer DEFAULT 1,
+  p_taken_at timestamptz DEFAULT now(),
+  p_notes text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_item public.inventory_items;
+  v_low_stock boolean := false;
+BEGIN
+  IF p_qty IS NULL OR p_qty <= 0 THEN
+    RAISE EXCEPTION 'Quantity must be greater than zero';
+  END IF;
+
+  SELECT * INTO v_item FROM public.inventory_items WHERE id = p_item_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Item not found';
+  END IF;
+
+  IF v_item.item_type <> 'consumable' THEN
+    RAISE EXCEPTION 'Only consumables can be assigned to Workshop';
+  END IF;
+
+  IF v_item.qty_available < p_qty THEN
+    RAISE EXCEPTION 'Insufficient stock: requested %, available %', p_qty, v_item.qty_available;
+  END IF;
+
+  UPDATE public.inventory_items
+  SET qty_available = qty_available - p_qty
+  WHERE id = p_item_id
+  RETURNING * INTO v_item;
+
+  IF v_item.min_stock_threshold IS NOT NULL AND v_item.qty_available < v_item.min_stock_threshold THEN
+    v_low_stock := true;
+  END IF;
+
+  INSERT INTO public.inventory_activity_logs (item_id, action_type, qty, details)
+  VALUES (
+    p_item_id,
+    'consumed',
+    p_qty,
+    jsonb_build_object(
+      'site', 'Workshop',
+      'workshop', true,
+      'taken_at', COALESCE(p_taken_at, now()),
+      'notes', NULLIF(trim(p_notes), '')
+    )
+  );
+
+  RETURN jsonb_build_object(
+    'item_id', v_item.id,
+    'item_name', v_item.name,
+    'unit', v_item.unit,
+    'qty_consumed', p_qty,
+    'qty_available', v_item.qty_available,
+    'min_stock_threshold', v_item.min_stock_threshold,
+    'low_stock_triggered', v_low_stock
+  );
+END;
+$$;
+
 -- 4. Process Return / Condition Check-In (updates returned_at upon return)
 CREATE OR REPLACE FUNCTION public.inventory_process_return(
   p_assignment_id uuid,

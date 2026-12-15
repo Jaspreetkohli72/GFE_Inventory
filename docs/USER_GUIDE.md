@@ -59,6 +59,16 @@ All three scanning modes work across **Scan (`/scan`)**, **Assign to Site**, **P
 
 ---
 
+## 4b. Assigning Consumables to Workshop (`Assign to Workshop`)
+
+Use **Assign to Workshop** (available beside **Assign to Site** on the Dashboard, Sites, Inventory, Scan, and Consumable Detail pages) when consumables are used in-house at the workshop:
+1. Only **consumables** can be assigned to Workshop (scanning or picking a tool is rejected).
+2. Clicking **Assign to Workshop** from the Dashboard, Sites, or Inventory header opens the scanner first (camera, photo, USB gun, or manual select).
+3. Enter the quantity used, date/time, and optional notes.
+4. Saving immediately deducts warehouse stock and logs **Consumed in Workshop** — no return step is needed.
+
+---
+
 ## 5. Returning Tools & Marking Consumables Consumed
 
 ### Returning Tools

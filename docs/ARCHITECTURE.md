@@ -44,6 +44,8 @@
   - Handles tool returns (2-button per-unit condition picker: **Working Fine** | **Needs Repair**, optional multi-unit selection checkboxes, damage photo upload) and consumable returns (**Returned Unused** input + live auto-calculated **Used on Site (Auto)** + **Mark All Consumed** shortcut).
 - **`src/components/CloseSiteModal.tsx`**:
   - Triggered by **Mark Inactive** on `/sites`. Prompts to settle all open tool units and consumables on that site before calling `setSiteStatus(site.id, "inactive")`.
+- **`src/components/WorkshopModal.tsx`**:
+  - Scanner-first modal (`startWithScanner`) strictly for consumables (`item_type === "consumable"`), calling `consumeInWorkshop` to deduct stock immediately and log **Consumed in Workshop** without creating an open return assignment.
 - **`src/components/QrCodeDisplay.tsx`**:
   - Renders QR code PNG via `qrcode`, supports Download PNG and label printing.
 

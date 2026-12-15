@@ -16,7 +16,7 @@ A mobile-first, responsive (**Mobile PWA, Tablet & Desktop**) Next.js 16 App Rou
 
 - **Hybrid Tool & Consumable Tracking:**
   - **Reusable Tools:** Serialized per-unit records (`#1`, `#2`, or custom labels like `Grinder A` / `Grinder B`), each with its own printable `INVU-...` QR code and status (`Working Fine`, `Out on Site`, `Needs Repair`, `Retired`).
-  - **Consumables:** Bulk stock quantities (`In Stock`), low-stock thresholds (`Needs Restock`), auto-calculated site consumption (`Used on Site (Auto)`), and one-tap **Mark Consumed**.
+  - **Consumables:** Bulk stock quantities (`In Stock`), low-stock thresholds (`Needs Restock`), auto-calculated site consumption (`Used on Site (Auto)`), one-tap **Mark Consumed**, and **Assign to Workshop** (direct workshop consumption with no return).
 - **Scanner-First Site Checkouts:** Clicking **Assign to Site** opens the QR/Barcode scanner first (supporting phone live camera, photo upload, or external USB reader gun) and automatically pre-fills the scanned item and exact unit.
 - **Date-Labeled Site Lifecycle (`/sites`):** Sites carry a `site_date`, `Active` / `Inactive` status, and a return-before-closing prompt when marking a site inactive. Inactive sites remain permanently visible with complete tool return condition breakdowns and consumable usage totals.
 - **Warehouse Physical Match (`/reconcile`):** Audit physical warehouse stock via scanner or manual counts with real-time discrepancy summaries.

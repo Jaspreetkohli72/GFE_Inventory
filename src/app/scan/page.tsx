@@ -7,6 +7,7 @@ import {
   Camera,
   CheckCircle2,
   ExternalLink,
+  Hammer,
   QrCode,
   ScanBarcode,
   Send,
@@ -28,6 +29,7 @@ import { useUsbScanner } from "@/hooks/useUsbScanner";
 import { BarcodeCameraModal } from "@/components/BarcodeCameraModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { ReturnModal } from "@/components/ReturnModal";
+import { WorkshopModal } from "@/components/WorkshopModal";
 import type {
   InventoryAssignment,
   InventoryItem,
@@ -53,6 +55,7 @@ function ScanContent() {
   const [assignments, setAssignments] = useState<InventoryAssignment[]>([]);
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
   );
@@ -303,6 +306,19 @@ function ScanContent() {
               </button>
             )}
 
+            {!result.unit &&
+              result.item.item_type === "consumable" &&
+              result.item.qty_available > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWorkshopOpen(true)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white hover:bg-indigo-500"
+                >
+                  <Hammer className="h-4 w-4" />
+                  Assign to Workshop
+                </button>
+              )}
+
             {matchedAssignment && (
               <>
                 <button
@@ -408,6 +424,17 @@ function ScanContent() {
         onSuccess={async () => {
           await loadRefs();
           await performLookup(codeInput);
+        }}
+      />
+
+      <WorkshopModal
+        open={workshopOpen}
+        items={items}
+        initialItemId={result?.item.id}
+        onClose={() => setWorkshopOpen(false)}
+        onSuccess={async () => {
+          await loadRefs();
+          await performLookup(codeInput || result?.item.qr_code || "");
         }}
       />
     </div>

@@ -585,6 +585,35 @@ export async function checkoutItem(input: {
   return data;
 }
 
+export async function consumeInWorkshop(input: {
+  item_id: string;
+  qty: number;
+  taken_at?: string;
+  notes?: string;
+}) {
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("inventory_consume_in_workshop", {
+    p_item_id: input.item_id,
+    p_qty: input.qty,
+    p_taken_at: input.taken_at || new Date().toISOString(),
+    p_notes: input.notes || null,
+  });
+
+  if (error) throw new Error(error.message);
+  invalidateInventoryCache();
+
+  if (data?.low_stock_triggered) {
+    firePushAlert({
+      title: `Low Stock: ${data.item_name}`,
+      message: `Only ${data.qty_available} ${data.unit} left after Workshop use (threshold: ${data.min_stock_threshold} ${data.unit}). Needs restock.`,
+      url: `/items/${data.item_id}`,
+      tag: `low-stock-${data.item_id}`,
+    });
+  }
+
+  return data;
+}
+
 export async function processReturn(input: {
   assignment_id: string;
   returned_at?: string;

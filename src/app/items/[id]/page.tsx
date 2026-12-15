@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
+  Hammer,
   PackagePlus,
   Printer,
   QrCode,
@@ -30,11 +31,12 @@ import {
   updateUnitStatus,
   uploadInventoryPhoto,
 } from "@/lib/inventory-api";
-import { ACTION_LABEL, formatDateTime, UNIT_STATUS_META } from "@/lib/format";
+import { formatDateTime, formatLogActionLabel, UNIT_STATUS_META } from "@/lib/format";
 import { BarcodeCameraModal } from "@/components/BarcodeCameraModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { QrCodeDisplay } from "@/components/QrCodeDisplay";
 import { ReturnModal } from "@/components/ReturnModal";
+import { WorkshopModal } from "@/components/WorkshopModal";
 import {
   getRemainingQty,
   isItemNeedsRestock,
@@ -81,6 +83,7 @@ function ItemDetailContent() {
   const [unitSerialInput, setUnitSerialInput] = useState("");
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [checkoutUnitId, setCheckoutUnitId] = useState<string | undefined>();
   const [returnTarget, setReturnTarget] = useState<InventoryAssignment | null>(
     null
@@ -332,6 +335,16 @@ function ItemDetailContent() {
             >
               <Send className="h-4 w-4" />
               Assign to Site
+            </button>
+          )}
+          {item.item_type === "consumable" && item.qty_available > 0 && (
+            <button
+              type="button"
+              onClick={() => setWorkshopOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+            >
+              <Hammer className="h-4 w-4" />
+              Assign to Workshop
             </button>
           )}
           <button
@@ -838,7 +851,7 @@ function ItemDetailContent() {
                   >
                     <div>
                       <p className="text-xs font-semibold text-slate-900 dark:text-white">
-                        {ACTION_LABEL[log.action_type]}
+                        {formatLogActionLabel(log.action_type, log.details)}
                         {log.unit ? ` — ${log.unit.unit_label}` : ""}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1025,6 +1038,14 @@ function ItemDetailContent() {
       <ReturnModal
         assignment={returnTarget}
         onClose={() => setReturnTarget(null)}
+        onSuccess={() => loadData()}
+      />
+
+      <WorkshopModal
+        open={workshopOpen}
+        items={[item]}
+        initialItemId={item.id}
+        onClose={() => setWorkshopOpen(false)}
         onSuccess={() => loadData()}
       />
     </div>

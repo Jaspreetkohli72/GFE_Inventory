@@ -17,7 +17,7 @@ import {
   restockItem,
   updateUnitStatus,
 } from "@/lib/inventory-api";
-import { ACTION_LABEL, formatDateTime } from "@/lib/format";
+import { ACTION_LABEL, formatDateTime, formatLogActionLabel } from "@/lib/format";
 import { PushSettingsBanner } from "@/components/PushSettingsBanner";
 import {
   isItemNeedsRestock,
@@ -285,7 +285,7 @@ export default function AlertsPage() {
               >
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {ACTION_LABEL[log.action_type]} —{" "}
+                    {formatLogActionLabel(log.action_type, log.details)} —{" "}
                     <Link
                       href={`/items/${log.item_id}`}
                       className="hover:text-amber-600 dark:hover:text-amber-400 hover:underline"

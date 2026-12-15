@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ClipboardCheck,
+  Hammer,
   LayoutGrid,
   List,
   PackagePlus,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/inventory-api";
 import { AddItemModal } from "@/components/AddItemModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
+import { WorkshopModal } from "@/components/WorkshopModal";
 import {
   isItemNeedsRestock,
   type InventoryCategory,
@@ -66,6 +68,8 @@ function InventoryContent() {
   const [addOpen, setAddOpen] = useState(false);
   const [checkoutItemId, setCheckoutItemId] = useState<string | undefined>();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [workshopItemId, setWorkshopItemId] = useState<string | undefined>();
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [restockTarget, setRestockTarget] = useState<InventoryItem | null>(
     null
   );
@@ -168,6 +172,17 @@ function InventoryContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setWorkshopItemId(undefined);
+              setWorkshopOpen(true);
+            }}
+            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+          >
+            <Hammer className="h-4 w-4" />
+            Assign to Workshop
+          </button>
           <Link
             href="/reconcile"
             className="flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
@@ -366,6 +381,19 @@ function InventoryContent() {
                             Assign
                           </button>
                         )}
+                        {item.item_type === "consumable" &&
+                          item.qty_available > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWorkshopItemId(item.id);
+                                setWorkshopOpen(true);
+                              }}
+                              className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-500"
+                            >
+                              Workshop
+                            </button>
+                          )}
                         <button
                           type="button"
                           onClick={() => setRestockTarget(item)}
@@ -507,6 +535,20 @@ function InventoryContent() {
                       Assign
                     </button>
                   )}
+                  {item.item_type === "consumable" && item.qty_available > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkshopItemId(item.id);
+                        setWorkshopOpen(true);
+                      }}
+                      className="flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+                      title="Assign to Workshop (auto-consumed)"
+                    >
+                      <Hammer className="h-3.5 w-3.5" />
+                      Workshop
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -596,6 +638,15 @@ function InventoryContent() {
         onSuccess={() => loadData()}
         onSiteAdded={(s) => setSites((p) => [...p, s])}
         onPersonAdded={(p) => setPeople((prev) => [...prev, p])}
+      />
+
+      <WorkshopModal
+        open={workshopOpen}
+        startWithScanner={!workshopItemId}
+        items={items}
+        initialItemId={workshopItemId}
+        onClose={() => setWorkshopOpen(false)}
+        onSuccess={() => loadData()}
       />
     </div>
   );
