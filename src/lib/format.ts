@@ -101,28 +101,10 @@ export function formatRestockListText(items: InventoryItem[]): string {
   ];
 
   items.forEach((item, idx) => {
-    const metaParts: string[] = [
-      item.item_type === "tool" ? "Tool" : "Consumable",
-    ];
-    if (item.category?.name) metaParts.push(item.category.name);
-
-    lines.push(`${idx + 1}. ${item.name} (${metaParts.join(" • ")})`);
+    lines.push(`${idx + 1}. ${item.name}`);
     lines.push(
       `   • In Stock${item.item_type === "tool" ? " (Working Fine)" : ""}: ${item.qty_available} ${item.unit}`
     );
-
-    if (
-      item.min_stock_threshold !== null &&
-      item.min_stock_threshold !== undefined
-    ) {
-      lines.push(
-        `   • Min Threshold: ${item.min_stock_threshold} ${item.unit}`
-      );
-      const shortfall = item.min_stock_threshold - item.qty_available;
-      if (shortfall > 0) {
-        lines.push(`   • Short by: ${shortfall} ${item.unit}`);
-      }
-    }
 
     if ((item.qty_on_site || 0) > 0) {
       lines.push(`   • Out on Site: ${item.qty_on_site} ${item.unit}`);
@@ -133,9 +115,6 @@ export function formatRestockListText(items: InventoryItem[]): string {
     if (item.needs_restock_manual) {
       lines.push("   • Flagged: Manual restock");
     }
-    lines.push(
-      `   • Code: ${item.qr_code}${item.barcode ? ` | Barcode: ${item.barcode}` : ""}`
-    );
     if (item.notes?.trim()) {
       lines.push(`   • Notes: ${item.notes.trim()}`);
     }
