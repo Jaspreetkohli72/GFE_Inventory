@@ -106,9 +106,6 @@ export function formatRestockListText(items: InventoryItem[]): string {
       `   • In Stock${item.item_type === "tool" ? " (Working Fine)" : ""}: ${item.qty_available} ${item.unit}`
     );
 
-    if ((item.qty_on_site || 0) > 0) {
-      lines.push(`   • Out on Site: ${item.qty_on_site} ${item.unit}`);
-    }
     if (item.item_type === "tool" && item.qty_needs_repair > 0) {
       lines.push(`   • Needs Repair: ${item.qty_needs_repair} ${item.unit}`);
     }
