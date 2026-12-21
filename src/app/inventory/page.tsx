@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Send,
+  Share2,
   Wrench,
 } from "lucide-react";
 import {
@@ -22,6 +23,7 @@ import {
   getCachedSnapshot,
   restockItem,
 } from "@/lib/inventory-api";
+import { formatRestockListText } from "@/lib/format";
 import { AddItemModal } from "@/components/AddItemModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { WorkshopModal } from "@/components/WorkshopModal";
@@ -76,6 +78,7 @@ function InventoryContent() {
   const [restockQty, setRestockQty] = useState("5");
   const [restockNotes, setRestockNotes] = useState("");
   const [restocking, setRestocking] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -141,6 +144,46 @@ function InventoryContent() {
     });
   }, [items, categoryId, filter, search]);
 
+  const restockItems = useMemo(
+    () => items.filter(isItemNeedsRestock),
+    [items]
+  );
+
+  const handleShareRestock = async () => {
+    setShareFeedback(null);
+    if (restockItems.length === 0) {
+      setShareFeedback("No items need restocking right now.");
+      return;
+    }
+
+    const text = formatRestockListText(restockItems);
+    const title = "GFE Inventory — Restock List";
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title, text });
+        return;
+      }
+
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setShareFeedback(
+          "Restock list copied to clipboard (native share is unavailable on this browser)."
+        );
+        return;
+      }
+
+      setShareFeedback("Sharing is not supported on this device/browser.");
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      setShareFeedback(
+        err instanceof Error ? err.message : "Could not share restock list."
+      );
+    }
+  };
+
   const handleRestockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!restockTarget) return;
@@ -174,6 +217,16 @@ function InventoryContent() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={handleShareRestock}
+            disabled={loading}
+            className="flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/80 disabled:opacity-50"
+            title="Share list of items needing restock"
+          >
+            <Share2 className="h-4 w-4" />
+            Share Restock{restockItems.length > 0 ? ` (${restockItems.length})` : ""}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setWorkshopItemId(undefined);
               setWorkshopOpen(true);
@@ -200,6 +253,19 @@ function InventoryContent() {
           </button>
         </div>
       </div>
+
+      {shareFeedback && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200">
+          <span>{shareFeedback}</span>
+          <button
+            type="button"
+            onClick={() => setShareFeedback(null)}
+            className="shrink-0 font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Search + Category + View Toggle */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

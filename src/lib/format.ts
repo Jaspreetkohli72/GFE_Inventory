@@ -1,4 +1,8 @@
-import type { ActivityActionType, UnitStatus } from "@/types/inventory";
+import type {
+  ActivityActionType,
+  InventoryItem,
+  UnitStatus,
+} from "@/types/inventory";
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -85,4 +89,58 @@ export function formatLogActionLabel(
     return "Consumed in Workshop";
   }
   return ACTION_LABEL[actionType];
+}
+
+export function formatRestockListText(items: InventoryItem[]): string {
+  const dateLabel = formatShortDate(getLocalDateInputValue());
+  const lines: string[] = [
+    "GFE Inventory — Restock List",
+    `Date: ${dateLabel}`,
+    `Total items needing restock: ${items.length}`,
+    "",
+  ];
+
+  items.forEach((item, idx) => {
+    const metaParts: string[] = [
+      item.item_type === "tool" ? "Tool" : "Consumable",
+    ];
+    if (item.category?.name) metaParts.push(item.category.name);
+
+    lines.push(`${idx + 1}. ${item.name} (${metaParts.join(" • ")})`);
+    lines.push(
+      `   • In Stock${item.item_type === "tool" ? " (Working Fine)" : ""}: ${item.qty_available} ${item.unit}`
+    );
+
+    if (
+      item.min_stock_threshold !== null &&
+      item.min_stock_threshold !== undefined
+    ) {
+      lines.push(
+        `   • Min Threshold: ${item.min_stock_threshold} ${item.unit}`
+      );
+      const shortfall = item.min_stock_threshold - item.qty_available;
+      if (shortfall > 0) {
+        lines.push(`   • Short by: ${shortfall} ${item.unit}`);
+      }
+    }
+
+    if ((item.qty_on_site || 0) > 0) {
+      lines.push(`   • Out on Site: ${item.qty_on_site} ${item.unit}`);
+    }
+    if (item.item_type === "tool" && item.qty_needs_repair > 0) {
+      lines.push(`   • Needs Repair: ${item.qty_needs_repair} ${item.unit}`);
+    }
+    if (item.needs_restock_manual) {
+      lines.push("   • Flagged: Manual restock");
+    }
+    lines.push(
+      `   • Code: ${item.qr_code}${item.barcode ? ` | Barcode: ${item.barcode}` : ""}`
+    );
+    if (item.notes?.trim()) {
+      lines.push(`   • Notes: ${item.notes.trim()}`);
+    }
+    lines.push("");
+  });
+
+  return lines.join("\n").trim();
 }
