@@ -10,12 +10,14 @@ import {
   List,
   PackagePlus,
   Plus,
+  Printer,
   Search,
   Send,
   Share2,
   Wrench,
 } from "lucide-react";
 import {
+  fetchAllUnitsWithItems,
   fetchCategories,
   fetchInventoryItems,
   fetchPeople,
@@ -24,6 +26,10 @@ import {
   restockItem,
 } from "@/lib/inventory-api";
 import { formatRestockListText } from "@/lib/format";
+import {
+  printMultipleQrLabels,
+  type PrintableQrItem,
+} from "@/lib/qr-print";
 import { AddItemModal } from "@/components/AddItemModal";
 import { CheckoutModal } from "@/components/CheckoutModal";
 import { WorkshopModal } from "@/components/WorkshopModal";
@@ -79,6 +85,7 @@ function InventoryContent() {
   const [restockNotes, setRestockNotes] = useState("");
   const [restocking, setRestocking] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [printingAllQrs, setPrintingAllQrs] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -184,6 +191,87 @@ function InventoryContent() {
     }
   };
 
+  const handlePrintAllQrs = async () => {
+    setShareFeedback(null);
+    if (items.length === 0) {
+      setShareFeedback("No inventory items found to print QR codes for.");
+      return;
+    }
+
+    // Open window synchronously during user click so mobile/desktop popup blockers allow it
+    const printWin = window.open("", "_blank", "width=820,height=900");
+    if (!printWin) {
+      setShareFeedback(
+        "Popup blocked by browser. Please allow popups for this site to print QR labels."
+      );
+      return;
+    }
+    printWin.document.write(
+      `<!doctype html><html><head><title>All QR Labels</title></head><body style="font-family:system-ui,sans-serif;padding:24px;color:#0f172a;">Loading all inventory QR codes...</body></html>`
+    );
+
+    setPrintingAllQrs(true);
+    try {
+      const allUnits = await fetchAllUnitsWithItems(true);
+      const unitsByItem = new Map<string, typeof allUnits>();
+      for (const u of allUnits) {
+        if (u.status === "retired") continue;
+        const list = unitsByItem.get(u.item_id) || [];
+        list.push(u);
+        unitsByItem.set(u.item_id, list);
+      }
+
+      const labels: PrintableQrItem[] = [];
+      for (const item of items) {
+        if (item.item_type === "tool") {
+          const itemUnits = unitsByItem.get(item.id) || [];
+          if (itemUnits.length > 0) {
+            for (const u of itemUnits) {
+              labels.push({
+                qrCode: u.qr_code,
+                title: `${item.name} — ${u.unit_label}`,
+                subtitle: u.serial_number
+                  ? `S/N: ${u.serial_number}`
+                  : "Tool Unit",
+              });
+            }
+          } else {
+            labels.push({
+              qrCode: item.qr_code,
+              title: item.name,
+              subtitle: "Tool",
+            });
+          }
+        } else {
+          labels.push({
+            qrCode: item.qr_code,
+            title: item.name,
+            subtitle: "Consumable",
+          });
+        }
+      }
+
+      if (labels.length === 0) {
+        printWin.close();
+        setShareFeedback("No active items or tool units to print.");
+        return;
+      }
+
+      await printMultipleQrLabels(
+        labels,
+        "GFE Inventory — All QR Labels",
+        printWin
+      );
+    } catch (err) {
+      printWin.close();
+      setShareFeedback(
+        err instanceof Error ? err.message : "Could not generate QR print sheet."
+      );
+    } finally {
+      setPrintingAllQrs(false);
+    }
+  };
+
   const handleRestockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!restockTarget) return;
@@ -215,6 +303,16 @@ function InventoryContent() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handlePrintAllQrs}
+            disabled={loading || printingAllQrs || items.length === 0}
+            className="flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+            title="Print bordered QR code labels for all items and tool units"
+          >
+            <Printer className="h-4 w-4" />
+            {printingAllQrs ? "Preparing QRs..." : "Print All QRs"}
+          </button>
           <button
             type="button"
             onClick={handleShareRestock}
